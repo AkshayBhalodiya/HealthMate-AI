@@ -1,6 +1,4 @@
 [build]
-  command = "NODE_ENV=production npx next build"
+  base = "healthmate-frontend"
+  command = "npm install --include=dev && NODE_ENV=production npm run build"
   publish = ".next"
-
-[build.environment]
-  NODE_ENV = "production"
