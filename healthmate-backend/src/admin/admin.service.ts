@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { UserRole, UserStatus } from '@healthmate/shared';
 import { Model } from 'mongoose';
@@ -62,8 +66,23 @@ export class AdminService {
     };
   }
 
-  async listUsers(query: PaginationQueryDto, role?: UserRole) {
-    const filter = role ? { role } : {};
+  async listUsers(
+    query: PaginationQueryDto,
+    role?: UserRole,
+    status?: UserStatus,
+    search?: string,
+  ) {
+    const filter: Record<string, unknown> = {};
+    if (role) filter.role = role;
+    if (status) filter.status = status;
+    if (search && search.trim()) {
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = [
+        { fullName: { $regex: escaped, $options: 'i' } },
+        { email: { $regex: escaped, $options: 'i' } },
+      ];
+    }
+
     const skip = (query.page - 1) * query.limit;
     const [items, total] = await Promise.all([
       this.userModel
@@ -86,6 +105,12 @@ export class AdminService {
     payload: { role?: UserRole; status?: UserStatus },
     ipAddress?: string,
   ): Promise<UserDocument> {
+    if (targetUserId === actorId) {
+      throw new BadRequestException(
+        'You cannot change your own role or suspend your own account.',
+      );
+    }
+
     const updated = await this.userModel
       .findByIdAndUpdate(targetUserId, { $set: payload }, { new: true })
       .exec();

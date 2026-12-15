@@ -10,13 +10,17 @@ import {
   Building2,
   Calendar,
   ClipboardList,
+  CreditCard,
   FileText,
+  FlaskConical,
   FolderHeart,
   HeartPulse,
+  KeyRound,
   LayoutDashboard,
   Settings,
   Share2,
   ShieldCheck,
+  Sparkles,
   Upload,
   User,
   Users,
@@ -37,11 +41,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const { t } = useLanguage();
 
   const role = user?.role || 'PATIENT';
-  const isDoctorPortal = pathname?.startsWith('/doctor') || role === 'DOCTOR';
-  const isAdminPortal =
-    pathname?.startsWith('/admin') ||
-    role === 'SUPER_ADMIN' ||
-    role === 'HOSPITAL_ADMIN';
+  const isAdminRole = role === 'SUPER_ADMIN' || role === 'HOSPITAL_ADMIN';
+  const isDoctorPortal =
+    role === 'DOCTOR' ||
+    (role === 'SUPER_ADMIN' && pathname?.startsWith('/doctor'));
+  const isAdminPortal = isAdminRole && !isDoctorPortal;
 
   const patientNav = [
     { href: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
@@ -67,11 +71,16 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
   const adminNav = [
     { href: '/admin/dashboard', label: 'Admin Dashboard', icon: LayoutDashboard },
+    { href: '/admin/users', label: 'User Management', icon: Users },
+    { href: '/admin/roles', label: 'Roles & Rights', icon: KeyRound },
     { href: '/admin/hospitals', label: 'Hospitals', icon: Building2 },
     { href: '/admin/departments', label: 'Departments', icon: ClipboardList },
-    { href: '/admin/doctors', label: 'Doctors', icon: Users },
+    { href: '/admin/doctors', label: 'Doctors', icon: ShieldCheck },
     { href: '/admin/patients', label: 'Patients', icon: User },
-    { href: '/admin/users', label: 'User Roles', icon: ShieldCheck },
+    { href: '/admin/laboratories', label: 'Laboratories', icon: FlaskConical },
+    ...(role === 'SUPER_ADMIN'
+      ? [{ href: '/admin/billing', label: 'Billing & Plans', icon: CreditCard }]
+      : []),
     { href: '/admin/audit-logs', label: 'Audit Logs', icon: FileText },
   ];
 
@@ -81,11 +90,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       ? doctorNav
       : patientNav;
 
-  const portalLabel = isAdminPortal
-    ? 'Admin Portal'
-    : isDoctorPortal
-      ? 'Doctor Portal'
-      : 'Patient Portal';
+  const portalLabel =
+    role === 'SUPER_ADMIN'
+      ? 'Super Admin'
+      : role === 'HOSPITAL_ADMIN'
+        ? 'Hospital Admin'
+        : isDoctorPortal
+          ? 'Doctor Portal'
+          : 'Patient Portal';
 
   const homeHref = isAdminPortal
     ? '/admin/dashboard'
@@ -133,7 +145,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         {!isDoctorPortal && !isAdminPortal && (
-          <div className="px-3 pt-4 pb-1">
+          <div className="space-y-2 px-3 pt-4 pb-1">
             <Link
               href="/reports/upload"
               onClick={onClose}
@@ -141,6 +153,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             >
               <Upload className="h-4 w-4" />
               {t.nav.uploadReport}
+            </Link>
+            <Link
+              href="/analyze"
+              onClick={onClose}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2 text-[11px] font-semibold text-[#2563EB] transition-colors hover:bg-blue-100/70"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Quick Analyzer
             </Link>
           </div>
         )}

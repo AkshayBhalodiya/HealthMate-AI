@@ -82,9 +82,30 @@ export const adminService = {
     return res.data.data;
   },
 
-  async listUsers(role?: string): Promise<{ items: AdminUserItem[] }> {
+  async listUsers(
+    params?:
+      | string
+      | {
+          role?: string;
+          status?: string;
+          search?: string;
+          page?: number;
+          limit?: number;
+        },
+  ): Promise<{
+    items: AdminUserItem[];
+    meta?: { page: number; limit: number; total: number };
+  }> {
+    const normalized = typeof params === 'string' ? { role: params } : params;
+    const cleanParams: Record<string, string | number> = {};
+    if (normalized?.role) cleanParams.role = normalized.role;
+    if (normalized?.status) cleanParams.status = normalized.status;
+    if (normalized?.search) cleanParams.search = normalized.search;
+    if (normalized?.page) cleanParams.page = normalized.page;
+    if (normalized?.limit) cleanParams.limit = normalized.limit;
+
     const res = await apiClient.get('/admin/users', {
-      params: role ? { role } : undefined,
+      params: Object.keys(cleanParams).length ? cleanParams : undefined,
     });
     return res.data.data;
   },

@@ -2,9 +2,17 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Bell, LogOut, Menu, Upload } from 'lucide-react';
-import { LanguageSwitcher } from './language-switcher';
+import {
+  Bell,
+  LogOut,
+  Menu,
+  Sparkles,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useLanguage } from '@/components/providers/language-provider';
+import { LanguageSwitcher } from './language-switcher';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -20,6 +28,9 @@ export function Header({
   onSignOut,
 }: HeaderProps) {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const role = user?.role || 'PATIENT';
+
   const initials = (userName || 'HM')
     .split(' ')
     .map((p) => p[0])
@@ -28,7 +39,7 @@ export function Header({
     .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -38,19 +49,49 @@ export function Header({
         >
           <Menu className="h-5 w-5" />
         </button>
-        <p className="hidden text-sm font-medium text-[#64748B] sm:block">
-          {t.tagline}
-        </p>
+        <div className="hidden items-center gap-2 sm:flex">
+          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#475569]">
+            {role.replace('_', ' ')}
+          </span>
+          <p className="text-sm font-medium text-[#64748B]">{t.tagline}</p>
+        </div>
       </div>
 
       <div className="flex items-center gap-2.5">
-        <Link
-          href="/reports/upload"
-          className="hidden items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100/70 sm:inline-flex"
-        >
-          <Upload className="h-3.5 w-3.5" />
-          Upload
-        </Link>
+        {role === 'SUPER_ADMIN' || role === 'HOSPITAL_ADMIN' ? (
+          <Link
+            href="/admin/users"
+            className="hidden items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100/70 sm:inline-flex"
+          >
+            <Users className="h-3.5 w-3.5" />
+            Users &amp; Rights
+          </Link>
+        ) : role === 'DOCTOR' ? (
+          <Link
+            href="/doctor/patients"
+            className="hidden items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100/70 sm:inline-flex"
+          >
+            <Users className="h-3.5 w-3.5" />
+            My Patients
+          </Link>
+        ) : (
+          <>
+            <Link
+              href="/analyze"
+              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 md:inline-flex"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+              Quick Analyzer
+            </Link>
+            <Link
+              href="/reports/upload"
+              className="hidden items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-blue-100/70 sm:inline-flex"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Upload
+            </Link>
+          </>
+        )}
 
         <LanguageSwitcher />
 

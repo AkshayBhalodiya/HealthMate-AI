@@ -120,7 +120,14 @@ export class GeminiProvider implements AiProvider {
       );
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const modelsToTry = Array.from(
+      new Set([
+        this.model,
+        'gemini-3.5-flash',
+        'gemini-3-flash',
+        'gemini-3.5-pro',
+      ]),
+    );
 
     const body = JSON.stringify({
       systemInstruction: {
@@ -136,26 +143,48 @@ export class GeminiProvider implements AiProvider {
     });
 
     let resp!: Response;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body,
-        });
-      } catch (err: unknown) {
-        throw new BadGatewayException(
-          `Gemini API request failed: ${err instanceof Error ? err.message : String(err)}`,
-        );
+    let data: GeminiCandidateResponse = {};
+
+    for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
+      const candidateModel = modelsToTry[mIdx];
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+          });
+        } catch (err: unknown) {
+          throw new BadGatewayException(
+            `Gemini API request failed: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+
+        data = (await resp.json()) as GeminiCandidateResponse;
+        if (resp.ok) {
+          break;
+        }
+        if (resp.status === 404) {
+          break;
+        }
+        if (resp.status !== 503 && resp.status !== 429) {
+          break;
+        }
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 1200));
+        }
       }
 
-      if (resp.status !== 503 || attempt === 1) {
+      if (
+        resp.ok ||
+        (resp.status !== 503 && resp.status !== 429 && resp.status !== 404)
+      ) {
         break;
       }
-      await new Promise((r) => setTimeout(r, 1200));
     }
 
-    const data = (await resp.json()) as GeminiCandidateResponse;
     if (!resp.ok) {
       const msg = data?.error?.message || `HTTP ${resp.status}`;
       if (resp.status === 429 || resp.status === 401 || resp.status === 403) {

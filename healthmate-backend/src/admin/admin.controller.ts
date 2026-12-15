@@ -47,12 +47,16 @@ export class AdminController {
   }
 
   @Get('users')
-  @ApiOperation({ summary: 'List platform users with optional role filter' })
+  @ApiOperation({
+    summary: 'List platform users with optional role, status, and search filters',
+  })
   async listUsers(
     @Query() query: PaginationQueryDto,
     @Query('role') role?: UserRole,
+    @Query('status') status?: UserStatus,
+    @Query('search') search?: string,
   ) {
-    return this.adminService.listUsers(query, role);
+    return this.adminService.listUsers(query, role, status, search);
   }
 
   @Patch('users/:id/role-status')

@@ -14,8 +14,19 @@ async function bootstrap() {
   app.use(helmet());
 
   const frontendUrl = configService.get<string>('frontendUrl');
+  const configuredOrigins = (frontendUrl || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allowedOrigins = Array.from(
+    new Set([
+      ...configuredOrigins,
+      'http://localhost:3000',
+      'https://health-mates-ai.netlify.app',
+    ]),
+  );
   app.enableCors({
-    origin: frontendUrl ? [frontendUrl] : ['http://localhost:3000'],
+    origin: allowedOrigins,
     credentials: true,
   });
 
