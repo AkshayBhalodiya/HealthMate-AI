@@ -1,0 +1,41 @@
+name: Deploy to Oracle Linux
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build shared
+        working-directory: healthmate-shared
+        run: npm ci && npm run build
+
+      - name: Build and test backend
+        working-directory: healthmate-backend
+        run: npm ci && npm run build && npm test && npm run test:e2e
+
+      - name: Lint, test, and build frontend
+        working-directory: healthmate-frontend
+        run: npm ci && npm run lint && npm test && npm run build
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy via SSH to Oracle Linux
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USER }}
+          key: ${{ secrets.OCI_SSH_KEY }}
+          script: |
+            bash /var/www/healthmate-ai/infrastructure/scripts/deploy-oracle-linux.sh
