@@ -1,0 +1,6 @@
+[build]
+  command = "NODE_ENV=production npx next build"
+  publish = ".next"
+
+[build.environment]
+  NODE_ENV = "production"
