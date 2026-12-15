@@ -5,3 +5,6 @@
 
 [build.environment]
   SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_APP_NAME,NEXT_PUBLIC_API_URL,FRONTEND_URL,BACKEND_URL,PORT,NODE_ENV"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
