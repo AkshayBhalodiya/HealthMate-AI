@@ -2,3 +2,6 @@
   base = "healthmate-frontend"
   command = "npm install --include=dev && NODE_ENV=production npm run build"
   publish = ".next"
+
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_APP_NAME,NEXT_PUBLIC_API_URL,FRONTEND_URL,BACKEND_URL,PORT,NODE_ENV"
