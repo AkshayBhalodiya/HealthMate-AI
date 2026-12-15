@@ -18,6 +18,7 @@ storage/
 uploads/
 .private-storage/
 *.traineddata
+healthmate-frontend/package-lock.json
 
 # Logs & Runtime
 logs/
